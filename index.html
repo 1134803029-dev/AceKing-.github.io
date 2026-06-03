@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AceKingBar德州酒馆 - 座位预定</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #0f172a;
+            color: white;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 粒子背景 */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(0, 240, 255, 0.6);
+            border-radius: 50%;
+            animation: float 6s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        /* 顶部品牌区域 */
+        .header {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 2px solid #00f0ff;
+        }
+
+        .brand-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #00f0ff, #b967ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            margin-bottom: 1rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+            to { text-shadow: 0 0 30px rgba(0, 240, 255, 0.6), 0 0 60px rgba(185, 103, 255, 0.4); }
+        }
+
+        .tagline {
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* 场次选择模块 */
+        .session-selector {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .session-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            min-width: 200px;
+        }
+
+        .session-card:hover {
+            border-color: #00f0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 240, 255, 0.2);
+        }
+
+        .session-card.active {
+            background: linear-gradient(135deg, #00f0ff 0%, #b967ff 100%);
+            border-color: #00f0ff;
+            transform: scale(1.05);
+        }
+
+        .session-time {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .session-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        /* 座位布局模块 */
+        .seating-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .table-container {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+
+        .table-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: #00f0ff;
+        }
+
+        .table-layout {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 1rem;
+            max-width: 250px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .table-center {
+            grid-column: 2;
+            grid-row: 2;
+            background: #0f172a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #b967ff;
+        }
+
+        .seat {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #334155;
+            border: 2px solid #475569;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .seat:hover {
+            transform: scale(1.1);
+            border-color: #00f0ff;
+        }
+
+        .seat.selected {
+            background: linear-gradient(135deg, #00f0ff 0%, #b967ff 100%);
+            border-color: #00f0ff;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        }
+
+        .seat.selected::after {
+            content: '✓';
+            color: white;
+        }
+
+        /* 积分与排行榜模块 */
+        .points-section {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #334155;
+        }
+
+        .points-form {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .username-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.8rem;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            background: #0f172a;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .submit-btn {
+            padding: 0.8rem 1.5rem;
+            background: linear-gradient(135deg, #00f0ff 0%, #b967ff 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 240, 255, 0.3);
+        }
+
+        .current-selection {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #0f172a;
+            border-radius: 8px;
+            border-left: 4px solid #00f0ff;
+        }
+
+        .leaderboard {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding: 1rem 0;
+            scrollbar-width: thin;
+        }
+
+        .rank-card {
+            min-width: 150px;
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 2px solid #334155;
+            transition: all 0.3s ease;
+        }
+
+        .rank-card:hover {
+            transform: translateY(-5px);
+            border-color: #00f0ff;
+        }
+
+        .rank-badge {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .rank-1 .rank-badge { color: gold; }
+        .rank-2 .rank-badge { color: silver; }
+        .rank-3 .rank-badge { color: #cd7f32; }
+
+        .rank-name {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .rank-points {
+            color: #00f0ff;
+            font-weight: bold;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .brand-name {
+                font-size: 2rem;
+            }
+            
+            .session-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .session-card {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .seating-area {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-layout {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+            }
+            
+            .leaderboard {
+                flex-direction: column;
+            }
+            
+            .points-form {
+                flex-direction: column;
+            }
+        }
+
+        /* 涟漪效果 */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(0, 240, 255, 0.4);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子背景 -->
+    <div class="particles" id="particles"></div>
+
+    <!-- 顶部品牌区域 -->
+    <header class="header">
+        <h1 class="brand-name">AceKingBar德州酒馆</h1>
+        <p class="tagline">绿色棋牌在线预定｜选择您心仪的座位，开启精彩的扑克之夜。专业设施，舒适环境，让您享受顶级的扑克体验。全程积分比赛无不良引导</p>
+    </header>
+
+    <main class="container">
+        <!-- 场次选择模块 -->
+        <section class="session-selector">
+            <div class="session-card" data-session="evening1" onclick="selectSession('evening1')">
+                <div class="session-time">晚1场：7点–9点</div>
+                <div class="session-desc">黄金时段，专业对决</div>
+            </div>
+            <div class="session-card" data-session="evening2" onclick="selectSession('evening2')">
+                <div class="session-time">晚2场：9点–11点</div>
+                <div class="session-desc">深夜激战，巅峰时刻</div>
+            </div>
+        </section>
+
+        <!-- 座位布局模块 -->
+        <section class="seating-area" id="seatingArea">
+            <!-- 座位将通过JavaScript动态生成 -->
+        </section>
+
+        <!-- 积分与排行榜模块 -->
+        <section class="points-section">
+            <h2 style="margin-bottom: 1rem;">积分记录与排行榜</h2>
+            
+            <div class="points-form">
+                <input type="text" class="username-input" id="usernameInput" placeholder="请输入您的昵称" maxlength="20">
+                <button class="submit-btn" onclick="recordPoints()">记录积分</button>
+            </div>
+
+            <div class="current-selection" id="currentSelection">
+                <strong>当前选择：</strong>请选择场次并预订座位
+            </div>
+
+            <h3 style="margin: 1.5rem 0 1rem 0;">本周排行榜</h3>
+            <div class="leaderboard" id="leaderboard">
+                <!-- 排行榜将通过JavaScript动态生成 -->
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 全局变量
+        let currentSession = null;
+        let selectedSeats = {};
+        let userPoints = {};
+
+        // 初始化粒子背景
+        function initParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.top = Math.random() * 100 + 'vh';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.width = Math.random() * 3 + 1 + 'px';
+                particle.style.height = particle.style.width;
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // 选择场次
+        function selectSession(session) {
+            // 清除之前的活动状态
+            document.querySelectorAll('.session-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // 设置当前场次
+            currentSession = session;
+            document.querySelector(`[data-session="${session}"]`).classList.add('active');
+            
+            // 清空当前选择
+            selectedSeats[session] = selectedSeats[session] || {};
+            
+            // 重新渲染座位
+            renderSeatingArea();
+            
+            // 更新当前选择显示
+            updateCurrentSelection();
+        }
+
+        // 渲染座位区域
+        function renderSeatingArea() {
+            if (!currentSession) return;
+
+            const seatingArea = document.getElementById('seatingArea');
+            seatingArea.innerHTML = '';
+
+            // 桌子配置
+            const tables = [
+                { id: 'T1', seats: 9, label: '九人桌' },
+                { id: 'T2', seats: 9, label: '九人桌' },
+                { id: 'T3', seats: 6, label: '六人桌' }
+            ];
+
+            tables.forEach(table => {
+                const tableContainer = document.createElement('div');
+                tableContainer.className = 'table-container';
+                
+                tableContainer.innerHTML = `
+                    <div class="table-title">${table.label} - ${table.id}</div>
+                    <div class="table-layout" id="table-${table.id}">
+                        <div class="seat" data-table="${table.id}" data-seat="1" onclick="toggleSeat('${table.id}', 1)">S1</div>
+                        <div class="seat" data-table="${table.id}" data-seat="2" onclick="toggleSeat('${table.id}', 2)">S2</div>
+                        <div class="seat" data-table="${table.id}" data-seat="3" onclick="toggleSeat('${table.id}', 3)">S3</div>
+                        <div class="seat" data-table="${table.id}" data-seat="4" onclick="toggleSeat('${table.id}', 4)">S4</div>
+                        <div class="table-center">${table.id}</div>
+                        <div class="seat" data-table="${table.id}" data-seat="5" onclick="toggleSeat('${table.id}', 5)">S5</div>
+                        <div class="seat" data-table="${table.id}" data-seat="6" onclick="toggleSeat('${table.id}', 6)">S6</div>
+                        <div class="seat" data-table="${table.id}" data-seat="7" onclick="toggleSeat('${table.id}', 7)">S7</div>
+                        <div class="seat" data-table="${table.id}" data-seat="8" onclick="toggleSeat('${table.id}', 8)">S8</div>
+                        ${table.seats > 8 ? `<div class="seat" data-table="${table.id}" data-seat="9" onclick="toggleSeat('${table.id}', 9)">S9</div>` : ''}
+                    </div>
+                `;
+
+                seatingArea.appendChild(tableContainer);
+            });
+
+            // 恢复已选座位状态
+            restoreSelectedSeats();
+        }
+
+        // 切换座位选择
+        function toggleSeat(tableId, seatNum) {
+            if (!currentSession) return;
+
+            const seatKey = `${tableId}-${seatNum}`;
+            const seatElement = document.querySelector(`[data-table="${tableId}"][data-seat="${seatNum}"]`);
+            
+            // 添加涟漪效果
+            addRippleEffect(seatElement);
+
+            if (!selectedSeats[currentSession]) {
+                selectedSeats[currentSession] = {};
+            }
+
+            if (selectedSeats[currentSession][seatKey]) {
+                delete selectedSeats[currentSession][seatKey];
+                seatElement.classList.remove('selected');
+            } else {
+                selectedSeats[currentSession][seatKey] = true;
+                seatElement.classList.add('selected');
+            }
+
+            updateCurrentSelection();
+        }
+
+        // 添加涟漪效果
+        function addRippleEffect(element) {
+            const rect = element.getBoundingClientRect();
+            const ripple = document.createElement('span');
+            ripple.className = 'ripple';
+            ripple.style.left = (event.clientX - rect.left - 25) + 'px';
+            ripple.style.top = (event.clientY - rect.top - 25) + 'px';
+            element.appendChild(ripple);
+            
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        }
+
+        // 恢复已选座位状态
+        function restoreSelectedSeats() {
+            if (!currentSession || !selectedSeats[currentSession]) return;
+
+            Object.keys(selectedSeats[currentSession]).forEach(seatKey => {
+                const [tableId, seatNum] = seatKey.split('-');
+                const seatElement = document.querySelector(`[data-table="${tableId}"][data-seat="${seatNum}"]`);
+                if (seatElement) {
+                    seatElement.classList.add('selected');
+                }
+            });
+        }
+
+        // 更新当前选择显示
+        function updateCurrentSelection() {
+            if (!currentSession) {
+                document.getElementById('currentSelection').innerHTML = '<strong>当前选择：</strong>请选择场次并预订座位';
+                return;
+            }
+
+            const sessionName = currentSession === 'evening1' ? '晚1场（7-9点）' : '晚2场（9-11点）';
+            const selectedCount = currentSession in selectedSeats ? Object.keys(selectedSeats[currentSession]).length : 0;
+            const points = selectedCount * 10;
+
+            document.getElementById('currentSelection').innerHTML = `
+                <strong>当前选择：</strong>${sessionName} | 已选座位：${selectedCount}个 | 预计积分：${points}分
+            `;
+        }
+
+        // 记录积分
+        function recordPoints() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (!username) {
+                alert('请输入您的昵称！');
+                return;
+            }
+
+            if (!currentSession) {
+                alert('请先选择场次！');
+                return;
+            }
+
+            const selectedCount = currentSession in selectedSeats ? Object.keys(selectedSeats[currentSession]).length : 0;
+            if (selectedCount === 0) {
+                alert('请至少选择一个座位！');
+                return;
+            }
+
+            const points = selectedCount * 10;
+            
+            // 获取本周积分
+            const weekKey = getWeekKey();
+            if (!userPoints[weekKey]) {
+                userPoints[weekKey] = {};
+            }
+
+            if (!userPoints[weekKey][username]) {
+                userPoints[weekKey][username] = 0;
+            }
+
+            userPoints[weekKey][username] += points;
+
+            // 保存到localStorage
+            localStorage.setItem('acekingbar_userPoints', JSON.stringify(userPoints));
+
+            // 显示成功消息
+            alert(`积分记录成功！${username} 获得 ${points} 分！`);
+
+            // 清空输入框
+            document.getElementById('usernameInput').value = '';
+
+            // 更新排行榜
+            renderLeaderboard();
+
+            // 清空当前场次的选择（可选）
+            // selectedSeats[currentSession] = {};
+            // renderSeatingArea();
+        }
+
+        // 获取本周键值
+        function getWeekKey() {
+            const now = new Date();
+            const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+            return startOfWeek.toISOString().split('T')[0];
+        }
+
+        // 渲染排行榜
+        function renderLeaderboard() {
+            const weekKey = getWeekKey();
+            const weekData = userPoints[weekKey] || {};
+
+            // 按积分排序
+            const sortedUsers = Object.entries(weekData)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 3);
+
+            const leaderboard = document.getElementById('leaderboard');
+            leaderboard.innerHTML = '';
+
+            const rankNames = ['冠军', '亚军', '季军'];
+            const rankClasses = ['rank-1', 'rank-2', 'rank-3'];
+            const badges = ['🥇', '🥈', '🥉'];
+
+            sortedUsers.forEach(([username, points], index) => {
+                const rankCard = document.createElement('div');
+                rankCard.className = `rank-card ${rankClasses[index]}`;
+                rankCard.innerHTML = `
+                    <div class="rank-badge">${badges[index]}</div>
+                    <div class="rank-name">${username}</div>
+                    <div class="rank-points">${points} 分</div>
+                    <div class="rank-desc">${rankNames[index]}</div>
+                `;
+                leaderboard.appendChild(rankCard);
+            });
+
+            // 如果不足3人，显示占位符
+            for (let i = sortedUsers.length; i < 3; i++) {
+                const rankCard = document.createElement('div');
+                rankCard.className = `rank-card ${rankClasses[i]}`;
+                rankCard.innerHTML = `
+                    <div class="rank-badge">${badges[i]}</div>
+                    <div class="rank-name">虚位以待</div>
+                    <div class="rank-points">0 分</div>
+                    <div class="rank-desc">${rankNames[i]}</div>
+                `;
+                leaderboard.appendChild(rankCard);
+            }
+        }
+
+        // 初始化
+        function init() {
+            // 加载本地存储的数据
+            const savedPoints = localStorage.getItem('acekingbar_userPoints');
+            if (savedPoints) {
+                userPoints = JSON.parse(savedPoints);
+            }
+
+            // 初始化粒子背景
+            initParticles();
+
+            // 渲染排行榜
+            renderLeaderboard();
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
